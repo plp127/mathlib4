@@ -14,7 +14,7 @@ In this file we define the type of `p`-typical Witt vectors and ring operations 
 The ring axioms are verified in `Mathlib/RingTheory/WittVector/Basic.lean`.
 
 For the special case `R = ZMod p`, the Witt vector ring `WittVector p R` is isomorphic to the
-`p`-adic integers `ℤ_[p]`. Many properties of `ℤ_[p]` generealize to Witt vectors.
+`p`-adic integers `ℤ_[p]`. Many properties of `ℤ_[p]` generalize to properties of Witt vectors.
 
 A Witt vector `x : 𝕎 R` is represented an infinite sequence `ℕ → R` of elements of `R`.
 When `R` has characteristic `p`, a Witt vector `(x0, x1, x2, ...)` is thought of as
