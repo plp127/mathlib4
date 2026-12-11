@@ -45,9 +45,8 @@ b0 ^ p ^ n + p * b1 ^ p ^ (n-1) + ... + p^n * bn`,
 and solving for the components of other ring operations involve similar looking equations.
 Fortunately, it turns out these equations always have solutions with integer coefficients,
 and this is proved in `Mathlib.RingTheory.WittVector.StructurePolynomial`.
-We use this result to define several families of polynomials indexed by the natural numbers,
-the `n`th polynomial in a family giving the `n`th component of the Witt vector which is
-the output of a ring operation in terms of the arguments to that operation:
+We use this result to define several families of polynomials
+associated to the ring operations on Witt vectors:
 
 * `wittZero`
 * `wittOne`
@@ -61,6 +60,8 @@ the output of a ring operation in terms of the arguments to that operation:
 * `wittNatCast`
 * `wittIntCast`
 
+The `n`th polynomial in a family computes the `n`th component of the Witt vector
+coming from the associated ring operation in terms of the arguments to that operation.
 These polynomials are then used to define the ring operations on `WittVector`.
 
 When `p` is nonzero in `R` the interpretation of Witt vectors as `p`-adic series breaks down,
