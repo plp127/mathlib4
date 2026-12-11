@@ -33,9 +33,9 @@ Then to compute `c1`, substitute `c0` back into the equation giving
 Then applying the lift of Frobenius and then reducing modulo `p^2` gives
 `ω((a0 + b0)^p) + p * ω(c1) ≡ ω(a0^p) + p * ω(a1) + ω(b0^p) + p * ω(b1) (mod p^2)`.
 Taking away the `ω`s and solving this equation gives `c1 = a1 + b1 + ((a0 + b0)^p - a0^p - b0^p)/p`.
-Though `p` may not be invertible in `R`, this is not an issue, as the `p` in the denominator
-can be made to cancel by expanding out `(a0 + b0)^p`, then after subtracting out the
-`a0^p` and `b0^p` terms all the remaining terms have binomial coefficients divisible by `p`.
+Although `p` is zero in `R`, this does not cause a division by zero issue because after
+expanding out `(a0 + b0)^p` and subtracting out the `a0^p` and `b0^p` terms all the remaining terms
+have binomial coefficients divisible by `p`, which cancel out the `p` in the denominator.
 
 In general, solving for the `n`th component of the sum of two Witt vectors
 involves an equation of the form
@@ -62,6 +62,9 @@ the output of a ring operation in terms of the arguments to that operation:
 * `wittIntCast`
 
 These polynomials are then used to define the ring operations on `WittVector`.
+
+When `p` is nonzero in `R` the interpretation of Witt vectors as `p`-adic series breaks down,
+however the same families of polynomials still work define ring operations on `WittVector`.
 
 ## Main definitions
 
@@ -216,9 +219,111 @@ variable {p}
 Evaluates a polynomial whose variables come from the disjoint union of `k` copies of `ℕ`,
 with a curried evaluation `x`.
 This can be defined more generally but we use only a specific instance here. -/
-@[deprecated "write out `aeval (Function.uncurry x) φ` explicitly" (since := "2026-12-10")]
-def peval {k : ℕ} (φ : MvPolynomial (Fin k × ℕ) ℤ) (x : Fin k → ℕ → R) : R :=
-  aeval (Function.uncurry x) φ
+def peval {k : ℕ} (φ : ℕ → MvPolynomial (Fin k × ℕ) ℤ) (x : Fin k → ℕ → R) : ℕ → R :=
+  fun n => aeval (Function.uncurry x) (φ n)
+
+theorem peval_def {k : ℕ} (φ : ℕ → MvPolynomial (Fin k × ℕ) ℤ) (x : Fin k → ℕ → R) :
+    peval φ x = fun n => aeval (Function.uncurry x) (φ n) := rfl
+
+theorem peval_assoc {k l : ℕ}
+    (φ : ℕ → MvPolynomial (Fin l × ℕ) ℤ)
+    (x : Fin k → ℕ → R) (y : Fin l → ℕ → MvPolynomial (Fin k × ℕ) ℤ) :
+    peval (peval φ y) x = peval φ (FinVec.etaExpand fun i => peval (y i) x) := by
+  unfold peval
+  conv =>
+    enter [1, n]
+    erw [comp_aeval_apply]
+  simp [Function.uncurry_def]
+
+theorem peval_X {k l : ℕ} (n : Fin k → Fin l)
+    (φ : ℕ → MvPolynomial (Fin k × ℕ) ℤ)
+    (x : Fin l → ℕ → R) :
+    peval (peval φ (FinVec.etaExpand fun i c => X (n i, c))) x =
+    peval φ (FinVec.etaExpand fun i => x (n i)) := by
+  rw [peval_assoc]
+  congr
+  simp [peval_def]
+
+theorem peval_X_0 {l : ℕ}
+    (φ : ℕ → MvPolynomial (Fin 0 × ℕ) ℤ)
+    (x : Fin l → ℕ → R) :
+    peval (peval φ ![]) x = peval φ ![] :=
+  peval_X ![] φ x
+
+theorem peval_X_1 {l : ℕ} (n : Fin l)
+    (φ : ℕ → MvPolynomial (Fin 1 × ℕ) ℤ)
+    (x : Fin l → ℕ → R) :
+    peval (peval φ ![fun c => X (n, c)]) x = peval φ ![x n] :=
+  peval_X ![n] φ x
+
+theorem peval_X_2 {l : ℕ} (n m : Fin l)
+    (φ : ℕ → MvPolynomial (Fin 2 × ℕ) ℤ)
+    (x : Fin l → ℕ → R) :
+    peval (peval φ ![fun c => X (n, c), fun c => X (m, c)]) x = peval φ ![x n, x m] :=
+  peval_X ![n, m] φ x
+
+theorem peval_X_left {k : ℕ} (c : Fin k)
+    (x : Fin k → ℕ → R) :
+    peval (fun n => X (c, n)) x = x c := by
+  simp [peval_def]
+
+theorem aeval_peval_wittStructureInt_wittPolynomial {n : ℕ}
+    {k : ℕ} (Φ : MvPolynomial (Fin k) ℤ) (x : Fin k → ℕ → R) :
+    aeval (peval (wittStructureInt p Φ) x) (wittPolynomial p ℤ n) =
+    aeval (fun i => aeval (x i) (wittPolynomial p ℤ n)) Φ := by
+  rw [peval_def, ← comp_aeval_apply, aeval_wittStructureInt_wittPolynomial, comp_aeval_apply]
+  simp [aeval_rename, Function.uncurry_def, Function.comp_def]
+
+theorem aeval_peval_wittZero_wittPolynomial {n : ℕ} (x : Fin 0 → ℕ → R) :
+    aeval (peval (wittZero p) x) (wittPolynomial p ℤ n) = 0 := by
+  simp [wittZero, aeval_peval_wittStructureInt_wittPolynomial]
+
+theorem aeval_peval_wittOne_wittPolynomial {n : ℕ} (x : Fin 0 → ℕ → R) :
+    aeval (peval (wittOne p) x) (wittPolynomial p ℤ n) = 1 := by
+  simp [wittOne, aeval_peval_wittStructureInt_wittPolynomial]
+
+theorem aeval_peval_wittAdd_wittPolynomial {n : ℕ} (x : Fin 2 → ℕ → R) :
+    aeval (peval (wittAdd p) x) (wittPolynomial p ℤ n) =
+    aeval (x 0) (wittPolynomial p ℤ n) + aeval (x 1) (wittPolynomial p ℤ n) := by
+  simp [wittAdd, aeval_peval_wittStructureInt_wittPolynomial]
+
+theorem aeval_peval_wittSub_wittPolynomial {n : ℕ} (x : Fin 2 → ℕ → R) :
+    aeval (peval (wittSub p) x) (wittPolynomial p ℤ n) =
+    aeval (x 0) (wittPolynomial p ℤ n) - aeval (x 1) (wittPolynomial p ℤ n) := by
+  simp [wittSub, aeval_peval_wittStructureInt_wittPolynomial]
+
+theorem aeval_peval_wittNSMul_wittPolynomial {n m : ℕ} (x : Fin 1 → ℕ → R) :
+    aeval (peval (wittNSMul p m) x) (wittPolynomial p ℤ n) =
+    m • aeval (x 0) (wittPolynomial p ℤ n) := by
+  simp [wittNSMul, aeval_peval_wittStructureInt_wittPolynomial]
+
+theorem aeval_peval_wittZSMul_wittPolynomial {n : ℕ} {m : ℤ} (x : Fin 1 → ℕ → R) :
+    aeval (peval (wittZSMul p m) x) (wittPolynomial p ℤ n) =
+    m • aeval (x 0) (wittPolynomial p ℤ n) := by
+  simp [wittZSMul, aeval_peval_wittStructureInt_wittPolynomial]
+
+theorem aeval_peval_wittMul_wittPolynomial {n : ℕ} (x : Fin 2 → ℕ → R) :
+    aeval (peval (wittMul p) x) (wittPolynomial p ℤ n) =
+    aeval (x 0) (wittPolynomial p ℤ n) * aeval (x 1) (wittPolynomial p ℤ n) := by
+  simp [wittMul, aeval_peval_wittStructureInt_wittPolynomial]
+
+theorem aeval_peval_wittNeg_wittPolynomial {n : ℕ} (x : Fin 1 → ℕ → R) :
+    aeval (peval (wittNeg p) x) (wittPolynomial p ℤ n) =
+    -aeval (x 0) (wittPolynomial p ℤ n) := by
+  simp [wittNeg, aeval_peval_wittStructureInt_wittPolynomial]
+
+theorem aeval_peval_wittPow_wittPolynomial {n m : ℕ} (x : Fin 1 → ℕ → R) :
+    aeval (peval (wittPow p m) x) (wittPolynomial p ℤ n) =
+    aeval (x 0) (wittPolynomial p ℤ n) ^ m := by
+  simp [wittPow, aeval_peval_wittStructureInt_wittPolynomial]
+
+theorem aeval_peval_wittNatCast_wittPolynomial {n m : ℕ} (x : Fin 0 → ℕ → R) :
+    aeval (peval (wittNatCast p m) x) (wittPolynomial p ℤ n) = m := by
+  simp [wittNatCast, aeval_peval_wittStructureInt_wittPolynomial]
+
+theorem aeval_peval_wittIntCast_wittPolynomial {n : ℕ} {m : ℤ} (x : Fin 0 → ℕ → R) :
+    aeval (peval (wittIntCast p m) x) (wittPolynomial p ℤ n) = m := by
+  simp [wittIntCast, aeval_peval_wittStructureInt_wittPolynomial]
 
 /--
 Let `φ` be a family of polynomials, indexed by natural numbers, whose variables come from the
@@ -231,141 +336,103 @@ Instantiating `φ` with certain polynomials defined in
 ring operations on `𝕎 R`. For example, `WittVector.wittAdd` is such a `φ` with `k = 2`;
 evaluating this at `(x₀, x₁)` gives us the sum of two Witt vectors `x₀ + x₁`.
 -/
+@[deprecated "write out `mk p (peval φ fun i => (x i).coeff)`" (since := "2026-12-11")]
 def eval {k : ℕ} (φ : ℕ → MvPolynomial (Fin k × ℕ) ℤ) (x : Fin k → 𝕎 R) : 𝕎 R :=
-  mk p fun n => aeval (fun p => (x p.1).coeff p.2) (φ n)
+  mk p (peval φ fun i => (x i).coeff)
 
 instance : Zero (𝕎 R) :=
-  ⟨eval (wittZero p) ![]⟩
+  ⟨mk p (peval (wittZero p) ![])⟩
 
 instance : One (𝕎 R) :=
-  ⟨eval (wittOne p) ![]⟩
+  ⟨mk p (peval (wittOne p) ![])⟩
 
 instance : Add (𝕎 R) :=
-  ⟨fun x y => eval (wittAdd p) ![x, y]⟩
+  ⟨fun x y => mk p (peval (wittAdd p) ![x.coeff, y.coeff])⟩
 
 instance : Sub (𝕎 R) :=
-  ⟨fun x y => eval (wittSub p) ![x, y]⟩
+  ⟨fun x y => mk p (peval (wittSub p) ![x.coeff, y.coeff])⟩
 
 instance : NSMul (𝕎 R) :=
-  ⟨fun n x => eval (wittNSMul p n) ![x]⟩
+  ⟨fun n x => mk p (peval (wittNSMul p n) ![x.coeff])⟩
 
 instance : ZSMul (𝕎 R) :=
-  ⟨fun n x => eval (wittZSMul p n) ![x]⟩
+  ⟨fun n x => mk p (peval (wittZSMul p n) ![x.coeff])⟩
 
 instance : Mul (𝕎 R) :=
-  ⟨fun x y => eval (wittMul p) ![x, y]⟩
+  ⟨fun x y => mk p (peval (wittMul p) ![x.coeff, y.coeff])⟩
 
 instance : Neg (𝕎 R) :=
-  ⟨fun x => eval (wittNeg p) ![x]⟩
+  ⟨fun x => mk p (peval (wittNeg p) ![x.coeff])⟩
 
 instance : Pow (𝕎 R) ℕ :=
-  ⟨fun x n => eval (wittPow p n) ![x]⟩
+  ⟨fun x n => mk p (peval (wittPow p n) ![x.coeff])⟩
 
 instance : NatCast (𝕎 R) :=
-  ⟨fun n => eval (wittNatCast p n) ![]⟩
+  ⟨fun n => mk p (peval (wittNatCast p n) ![])⟩
 
 instance : IntCast (𝕎 R) :=
-  ⟨fun n => eval (wittIntCast p n) ![]⟩
+  ⟨fun n => mk p (peval (wittIntCast p n) ![])⟩
 
 
-/-- Evaluating `wittZero` computes the zero of Witt vectors.
-See `eval_wittZero'` for a version more convenient for rewriting in the reverse direction. -/
-theorem eval_wittZero (x : Fin 0 → 𝕎 R) : eval (wittZero p) x = 0 :=
-  congrArg (eval (wittZero p)) (FinVec.etaExpand_eq x).symm
+theorem zero_def : (0 : 𝕎 R) = mk p (peval (wittZero p) ![]) := rfl
 
-/-- Evaluating `wittZero` computes the zero of Witt vectors.
-See `eval_wittZero` for a version more convenient for rewriting in the forward direction. -/
-theorem eval_wittZero' : eval (wittZero p) ![] = (0 : 𝕎 R) := rfl
+theorem peval_wittZero (x : Fin 0 → ℕ → R) : peval (wittZero p) x = coeff (0 : 𝕎 R) :=
+  congrArg (peval (wittZero p)) (FinVec.etaExpand_eq x).symm
 
-/-- Evaluating `wittOne` computes the one of Witt vectors.
-See `eval_wittOne'` for a version more convenient for rewriting in the reverse direction. -/
-theorem eval_wittOne (x : Fin 0 → 𝕎 R) : eval (wittOne p) x = 1 :=
-  congrArg (eval (wittOne p)) (FinVec.etaExpand_eq x).symm
+theorem one_def : (1 : 𝕎 R) = mk p (peval (wittOne p) ![]) := rfl
 
-/-- Evaluating `wittOne` computes the one of Witt vectors.
-See `eval_wittOne` for a version more convenient for rewriting in the forward direction. -/
-theorem eval_wittOne' : eval (wittOne p) ![] = (1 : 𝕎 R) := rfl
+theorem peval_wittOne (x : Fin 0 → ℕ → R) : peval (wittOne p) x = coeff (1 : 𝕎 R) :=
+  congrArg (peval (wittOne p)) (FinVec.etaExpand_eq x).symm
 
-/-- Evaluating `wittAdd` computes the sum of two Witt vectors.
-See `eval_wittAdd'` for a version more convenient for rewriting in the reverse direction. -/
-theorem eval_wittAdd (x : Fin 2 → 𝕎 R) : eval (wittAdd p) x = x 0 + x 1 :=
-  congrArg (eval (wittAdd p)) (FinVec.etaExpand_eq x).symm
+theorem add_def (x y : 𝕎 R) : x + y = mk p (peval (wittAdd p) ![x.coeff, y.coeff]) := rfl
 
-/-- Evaluating `wittAdd` computes the sum of two Witt vectors.
-See `eval_wittAdd` for a version more convenient for rewriting in the forward direction. -/
-theorem eval_wittAdd' (x y : 𝕎 R) : eval (wittAdd p) ![x, y] = x + y := rfl
+theorem peval_wittAdd (x : Fin 2 → ℕ → R) : peval (wittAdd p) x = coeff (mk p (x 0) + mk p (x 1)) :=
+  congrArg (peval (wittAdd p)) (FinVec.etaExpand_eq x).symm
 
-/-- Evaluating `wittSub` computes the difference of two Witt vectors.
-See `eval_wittSub'` for a version more convenient for rewriting in the reverse direction. -/
-theorem eval_wittSub (x : Fin 2 → 𝕎 R) : eval (wittSub p) x = x 0 - x 1 :=
-  congrArg (eval (wittSub p)) (FinVec.etaExpand_eq x).symm
+theorem sub_def (x y : 𝕎 R) : x - y = mk p (peval (wittSub p) ![x.coeff, y.coeff]) := rfl
 
-/-- Evaluating `wittSub` computes the difference of two Witt vectors.
-See `eval_wittSub` for a version more convenient for rewriting in the forward direction. -/
-theorem eval_wittSub' (x y : 𝕎 R) : eval (wittSub p) ![x, y] = x - y := rfl
+theorem peval_wittSub (x : Fin 2 → ℕ → R) : peval (wittSub p) x = coeff (mk p (x 0) - mk p (x 1)) :=
+  congrArg (peval (wittSub p)) (FinVec.etaExpand_eq x).symm
 
-/-- Evaluating `wittNSMul` computes the nsmul of Witt vectors.
-See `eval_wittNSMul'` for a version more convenient for rewriting in the reverse direction. -/
-theorem eval_wittNSMul (n : ℕ) (x : Fin 1 → 𝕎 R) : eval (wittNSMul p n) x = n • x 0 :=
-  congrArg (eval (wittNSMul p n)) (FinVec.etaExpand_eq x).symm
+theorem nsmul_def (n : ℕ) (x : 𝕎 R) : n • x = mk p (peval (wittNSMul p n) ![x.coeff]) := rfl
 
-/-- Evaluating `wittNSMul` computes the nsmul of Witt vectors.
-See `eval_wittNSMul` for a version more convenient for rewriting in the forward direction. -/
-theorem eval_wittNSMul' (n : ℕ) (x : 𝕎 R) : eval (wittNSMul p n) ![x] = n • x := rfl
+theorem peval_wittNSMul (n : ℕ) (x : Fin 1 → ℕ → R) :
+    peval (wittNSMul p n) x = coeff (n • mk p (x 0)) :=
+  congrArg (peval (wittNSMul p n)) (FinVec.etaExpand_eq x).symm
 
-/-- Evaluating `wittZSMul` computes the zsmul of Witt vectors.
-See `eval_wittZSMul'` for a version more convenient for rewriting in the reverse direction. -/
-theorem eval_wittZSMul (n : ℤ) (x : Fin 1 → 𝕎 R) : eval (wittZSMul p n) x = n • x 0 :=
-  congrArg (eval (wittZSMul p n)) (FinVec.etaExpand_eq x).symm
+theorem zsmul_def (n : ℤ) (x : 𝕎 R) : n • x = mk p (peval (wittZSMul p n) ![x.coeff]) := rfl
 
-/-- Evaluating `wittZSMul` computes the zsmul of Witt vectors.
-See `eval_wittZSMul` for a version more convenient for rewriting in the forward direction. -/
-theorem eval_wittZSMul' (n : ℤ) (x : 𝕎 R) : eval (wittZSMul p n) ![x] = n • x := rfl
+theorem peval_wittZSMul (n : ℤ) (x : Fin 1 → ℕ → R) :
+    peval (wittZSMul p n) x = coeff (n • mk p (x 0)) :=
+  congrArg (peval (wittZSMul p n)) (FinVec.etaExpand_eq x).symm
 
-/-- Evaluating `wittMul` computes the product of two Witt vectors.
-See `eval_wittMul'` for a version more convenient for rewriting in the reverse direction. -/
-theorem eval_wittMul (x : Fin 2 → 𝕎 R) : eval (wittMul p) x = x 0 * x 1 :=
-  congrArg (eval (wittMul p)) (FinVec.etaExpand_eq x).symm
+theorem mul_def (x y : 𝕎 R) : x * y = mk p (peval (wittMul p) ![x.coeff, y.coeff]) := rfl
 
-/-- Evaluating `wittMul` computes the product of two Witt vectors.
-See `eval_wittMul` for a version more convenient for rewriting in the forward direction. -/
-theorem eval_wittMul' (x y : 𝕎 R) : eval (wittMul p) ![x, y] = x * y := rfl
+theorem peval_wittMul (x : Fin 2 → ℕ → R) : peval (wittMul p) x = coeff (mk p (x 0) * mk p (x 1)) :=
+  congrArg (peval (wittMul p)) (FinVec.etaExpand_eq x).symm
 
-/-- Evaluating `wittNeg` computes the negation of Witt vectors.
-See `eval_wittNeg'` for a version more convenient for rewriting in the reverse direction. -/
-theorem eval_wittNeg (x : Fin 1 → 𝕎 R) : eval (wittNeg p) x = -x 0 :=
-  congrArg (eval (wittNeg p)) (FinVec.etaExpand_eq x).symm
+theorem neg_def (x : 𝕎 R) : -x = mk p (peval (wittNeg p) ![x.coeff]) := rfl
 
-/-- Evaluating `wittNeg` computes the negation of Witt vectors.
-See `eval_wittNeg` for a version more convenient for rewriting in the forward direction. -/
-theorem eval_wittNeg' (x : 𝕎 R) : eval (wittNeg p) ![x] = -x := rfl
+theorem peval_wittNeg (x : Fin 1 → ℕ → R) : peval (wittNeg p) x = coeff (-mk p (x 0)) :=
+  congrArg (peval (wittNeg p)) (FinVec.etaExpand_eq x).symm
 
-/-- Evaluating `wittPow` computes the exponentiation of Witt vectors.
-See `eval_wittPow'` for a version more convenient for rewriting in the reverse direction. -/
-theorem eval_wittPow (n : ℕ) (x : Fin 1 → 𝕎 R) : eval (wittPow p n) x = x 0 ^ n :=
-  congrArg (eval (wittPow p n)) (FinVec.etaExpand_eq x).symm
+theorem pow_def (n : ℕ) (x : 𝕎 R) : x ^ n = mk p (peval (wittPow p n) ![x.coeff]) := rfl
 
-/-- Evaluating `wittPow` computes the exponentiation of Witt vectors.
-See `eval_wittPow` for a version more convenient for rewriting in the forward direction. -/
-theorem eval_wittPow' (n : ℕ) (x : 𝕎 R) : eval (wittPow p n) ![x] = x ^ n := rfl
+theorem peval_wittPow (n : ℕ) (x : Fin 1 → ℕ → R) :
+    peval (wittPow p n) x = coeff (mk p (x 0) ^ n) :=
+  congrArg (peval (wittPow p n)) (FinVec.etaExpand_eq x).symm
 
-/-- Evaluating `wittNatCast` computes the natural numbers in Witt vectors.
-See `eval_wittNatCast'` for a version more convenient for rewriting in the reverse direction. -/
-theorem eval_wittNatCast (n : ℕ) (x : Fin 0 → 𝕎 R) : eval (wittNatCast p n) x = n :=
-  congrArg (eval (wittNatCast p n)) (FinVec.etaExpand_eq x).symm
+theorem natCast_def (n : ℕ) : (n : 𝕎 R) = mk p (peval (wittNatCast p n) ![]) := rfl
 
-/-- Evaluating `wittNatCast` computes the natural numbers in Witt vectors.
-See `eval_wittNatCast` for a version more convenient for rewriting in the forward direction. -/
-theorem eval_wittNatCast' (n : ℕ) : eval (wittNatCast p n) ![] = (n : 𝕎 R) := rfl
+theorem peval_wittNatCast (n : ℕ) (x : Fin 0 → ℕ → R) :
+    peval (wittNatCast p n) x = coeff (n : 𝕎 R) :=
+  congrArg (peval (wittNatCast p n)) (FinVec.etaExpand_eq x).symm
 
-/-- Evaluating `wittIntCast` computes the integers in Witt vectors.
-See `eval_wittIntCast'` for a version more convenient for rewriting in the reverse direction. -/
-theorem eval_wittIntCast (n : ℤ) (x : Fin 0 → 𝕎 R) : eval (wittIntCast p n) x = n :=
-  congrArg (eval (wittIntCast p n)) (FinVec.etaExpand_eq x).symm
+theorem intCast_def (n : ℤ) : (n : 𝕎 R) = mk p (peval (wittIntCast p n) ![]) := rfl
 
-/-- Evaluating `wittIntCast` computes the integers in Witt vectors.
-See `eval_wittIntCast` for a version more convenient for rewriting in the forward direction. -/
-theorem eval_wittIntCast' (n : ℤ) : eval (wittIntCast p n) ![] = (n : 𝕎 R) := rfl
+theorem peval_wittIntCast (n : ℤ) (x : Fin 0 → ℕ → R) :
+    peval (wittIntCast p n) x = coeff (n : 𝕎 R) :=
+  congrArg (peval (wittIntCast p n)) (FinVec.etaExpand_eq x).symm
 
 end RingOperations
 
@@ -454,61 +521,41 @@ variable (R)
 
 @[simp]
 theorem zero_coeff (n : ℕ) : (0 : 𝕎 R).coeff n = 0 := by
-  simp [← eval_wittZero', eval]
+  simp [zero_def, peval]
 
 @[simp]
 theorem one_coeff_zero : (1 : 𝕎 R).coeff 0 = 1 := by
-  simp [← eval_wittOne', eval]
+  simp [one_def, peval]
 
 @[simp]
 theorem one_coeff_eq_of_pos (n : ℕ) (hn : 0 < n) : coeff (1 : 𝕎 R) n = 0 := by
-  simp [← eval_wittOne', eval, hn]
+  simp [one_def, peval, hn]
 
 variable {p R}
 
-@[simp]
+@[deprecated FinVec.etaExpand_eq +typeChanged (since := "2026-12-11")]
 theorem v2_coeff {p' R'} [Fact p'.Prime] [CommRing R'] (x y : WittVector p' R') (i : Fin 2) :
     (![x, y] i).coeff = ![x.coeff, y.coeff] i := by fin_cases i <;> simp
 
-@[deprecated eval_wittAdd +typeChanged (since := "2026-12-10")]
-theorem add_coeff (x y : 𝕎 R) (n : ℕ) :
-    (x + y).coeff n = peval (wittAdd p n) ![x.coeff, y.coeff] := by
-  simp [(· + ·), Add.add, eval, peval, Function.uncurry_def]
+theorem add_coeff (x y : 𝕎 R) : (x + y).coeff = peval (wittAdd p) ![x.coeff, y.coeff] := rfl
 
-@[deprecated eval_wittSub +typeChanged (since := "2026-12-10")]
-theorem sub_coeff (x y : 𝕎 R) (n : ℕ) :
-    (x - y).coeff n = peval (wittSub p n) ![x.coeff, y.coeff] := by
-  simp [(· - ·), Sub.sub, eval, peval, Function.uncurry_def]
+theorem sub_coeff (x y : 𝕎 R) : (x - y).coeff = peval (wittSub p) ![x.coeff, y.coeff] := rfl
 
-@[deprecated eval_wittMul +typeChanged (since := "2026-12-10")]
-theorem mul_coeff (x y : 𝕎 R) (n : ℕ) :
-    (x * y).coeff n = peval (wittMul p n) ![x.coeff, y.coeff] := by
-  simp [(· * ·), Mul.mul, eval, peval, Function.uncurry_def]
+theorem mul_coeff (x y : 𝕎 R) : (x * y).coeff = peval (wittMul p) ![x.coeff, y.coeff] := rfl
 
-@[deprecated eval_wittNeg +typeChanged (since := "2026-12-10")]
-theorem neg_coeff (x : 𝕎 R) (n : ℕ) : (-x).coeff n = peval (wittNeg p n) ![x.coeff] := by
-  simp [Neg.neg, eval, peval, Function.uncurry_def, Matrix.cons_fin_one]
+theorem neg_coeff (x : 𝕎 R) : (-x).coeff = peval (wittNeg p) ![x.coeff] := rfl
 
-@[deprecated eval_wittNSMul +typeChanged (since := "2026-12-10")]
-theorem nsmul_coeff (m : ℕ) (x : 𝕎 R) (n : ℕ) :
-    (m • x).coeff n = peval (wittNSMul p m n) ![x.coeff] := by
-  simp [(· • ·), SMul.smul, NSMul.nsmul, eval, peval, Function.uncurry_def, Matrix.cons_fin_one]
+theorem nsmul_coeff (m : ℕ) (x : 𝕎 R) : (m • x).coeff = peval (wittNSMul p m) ![x.coeff] := rfl
 
-@[deprecated eval_wittZSMul +typeChanged (since := "2026-12-10")]
-theorem zsmul_coeff (m : ℤ) (x : 𝕎 R) (n : ℕ) :
-    (m • x).coeff n = peval (wittZSMul p m n) ![x.coeff] := by
-  simp [(· • ·), SMul.smul, ZSMul.zsmul, eval, peval, Function.uncurry_def, Matrix.cons_fin_one]
+theorem zsmul_coeff (m : ℤ) (x : 𝕎 R) : (m • x).coeff = peval (wittZSMul p m) ![x.coeff] := rfl
 
-@[deprecated eval_wittPow +typeChanged (since := "2026-12-10")]
-theorem pow_coeff (m : ℕ) (x : 𝕎 R) (n : ℕ) :
-    (x ^ m).coeff n = peval (wittPow p m n) ![x.coeff] := by
-  simp [(· ^ ·), Pow.pow, eval, peval, Function.uncurry_def, Matrix.cons_fin_one]
+theorem pow_coeff (m : ℕ) (x : 𝕎 R) : (x ^ m).coeff = peval (wittPow p m) ![x.coeff] := rfl
 
 theorem add_coeff_zero (x y : 𝕎 R) : (x + y).coeff 0 = x.coeff 0 + y.coeff 0 := by
-  simp [← eval_wittAdd', eval]
+  simp [add_coeff, peval]
 
 theorem mul_coeff_zero (x y : 𝕎 R) : (x * y).coeff 0 = x.coeff 0 * y.coeff 0 := by
-  simp [← eval_wittMul', eval]
+  simp [mul_coeff, peval]
 
 end Coeff
 
