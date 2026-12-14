@@ -81,9 +81,7 @@ however the same families of polynomials still work define ring operations on `W
 * {cite "CL21"}[Commelin and Lewis, _Formalizing the Ring of Witt Vectors_]
 -/
 
-@[expose] public section
-
-noncomputable section
+@[expose] public noncomputable section
 
 /--
 `WittVector p R` is the ring of `p`-typical Witt vectors over the commutative ring `R`,
@@ -219,6 +217,8 @@ def wittIntCast (n : ℤ) : ℕ → MvPolynomial (Fin 0 × ℕ) ℤ :=
 
 variable {p}
 
+section peval
+
 /-- An auxiliary definition used in `WittVector.eval`.
 Evaluates a polynomial whose variables come from the disjoint union of `k` copies of `ℕ`,
 with a curried evaluation `x`.
@@ -343,6 +343,8 @@ evaluating this at `(x₀, x₁)` gives us the sum of two Witt vectors `x₀ + x
 @[deprecated "write out `mk p (peval φ fun i => (x i).coeff)`" (since := "2026-12-11")]
 def eval {k : ℕ} (φ : ℕ → MvPolynomial (Fin k × ℕ) ℤ) (x : Fin k → 𝕎 R) : 𝕎 R :=
   mk p (peval φ fun i => (x i).coeff)
+
+end peval
 
 instance : Zero (𝕎 R) :=
   ⟨mk p (peval (wittZero p) ![])⟩
