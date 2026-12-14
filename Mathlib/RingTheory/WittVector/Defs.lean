@@ -472,22 +472,22 @@ theorem wittOne_pos_eq_zero (n : ℕ) (hn : 0 < n) : wittOne p n = 0 := by
 @[simp]
 theorem wittAdd_zero : wittAdd p 0 = X (0, 0) + X (1, 0) := by
   apply MvPolynomial.map_injective (Int.castRingHom ℚ) Int.cast_injective
-  simp [wittAdd, map_intCastRingHom_rat_wittStructureInt]
+  simp [wittAdd, map_intCastRingHom_wittStructureInt_eq_aeval_xInTermsOfW]
 
 @[simp]
 theorem wittSub_zero : wittSub p 0 = X (0, 0) - X (1, 0) := by
   apply MvPolynomial.map_injective (Int.castRingHom ℚ) Int.cast_injective
-  simp [wittSub, map_intCastRingHom_rat_wittStructureInt]
+  simp [wittSub, map_intCastRingHom_wittStructureInt_eq_aeval_xInTermsOfW]
 
 @[simp]
 theorem wittMul_zero : wittMul p 0 = X (0, 0) * X (1, 0) := by
   apply MvPolynomial.map_injective (Int.castRingHom ℚ) Int.cast_injective
-  simp [wittMul, map_intCastRingHom_rat_wittStructureInt]
+  simp [wittMul, map_intCastRingHom_wittStructureInt_eq_aeval_xInTermsOfW]
 
 @[simp]
 theorem wittNeg_zero : wittNeg p 0 = -X (0, 0) := by
   apply MvPolynomial.map_injective (Int.castRingHom ℚ) Int.cast_injective
-  simp [wittNeg, map_intCastRingHom_rat_wittStructureInt]
+  simp [wittNeg, map_intCastRingHom_wittStructureInt_eq_aeval_xInTermsOfW]
 
 @[simp]
 theorem constantCoeff_wittAdd (n : ℕ) : constantCoeff (wittAdd p n) = 0 := by
