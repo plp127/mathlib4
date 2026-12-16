@@ -120,7 +120,7 @@ end Notation
 
 variable {p : ℕ} [hp : Fact p.Prime]
 
-/- We cannot make this `localized` notation, because the `p` on the RHS doesn't occur on the left
+/- We cannot make this `scoped` notation, because the `p` on the RHS doesn't occur on the left
 Hiding the `p` in the notation is very convenient, so we opt for repeating the `local notation`
 in other files that use Witt vectors. -/
 local notation "𝕎" => WittVector p -- type as `\bbW`
