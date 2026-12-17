@@ -187,11 +187,15 @@ def ghostEquiv : 𝕎 R ≃+* (ℕ → R) where
     simp
 
 @[simp]
-theorem coe_ghostEquiv : (ghostEquiv p R : 𝕎 R →+* ℕ → R) = ghostMap :=
+theorem coe_ghostEquiv : ⇑(ghostEquiv p R) = ⇑ghostMap :=
+  rfl
+
+@[simp]
+theorem toRingHom_ghostEquiv : (ghostEquiv p R : 𝕎 R →+* ℕ → R) = ghostMap :=
   rfl
 
 @[deprecated (since := "2026-12-17")]
-alias ghostEquiv_coe := coe_ghostEquiv
+alias ghostEquiv_coe := toRingHom_ghostEquiv
 
 theorem ghostMap_bijective_of_invertible : Function.Bijective (ghostMap : 𝕎 R → ℕ → R) :=
   (ghostEquiv p R).bijective
