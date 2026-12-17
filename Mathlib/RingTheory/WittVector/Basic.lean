@@ -126,8 +126,8 @@ theorem map_surjective (f : R →+* S) (hf : Surjective f) : Surjective (map f :
 
 variable (R) in
 @[simp]
-theorem map_id : WittVector.map (RingHom.id R) = RingHom.id (𝕎 R) := by
-  ext; simp
+theorem map_id : WittVector.map (RingHom.id R) = RingHom.id (𝕎 R) :=
+  rfl
 
 theorem map_eq_zero_iff (f : R →+* S) {x : WittVector p R} :
     map f x = 0 ↔ ∀ n, f (x.coeff n) = 0 := by
