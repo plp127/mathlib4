@@ -177,13 +177,14 @@ def ghostEquiv : 𝕎 R ≃+* (ℕ → R) where
   invFun x := mk p fun n => aeval x (xInTermsOfW p R n)
   left_inv x := by
     ext1 n
-    simp [ghostMap, ← aeval_map_algebraMap R x.coeff,
-      ← comp_aeval_apply, -aeval_eq_eval]
+    simp_rw [funext (ghostMap_apply _), ghostComponent_apply,
+      ← aeval_map_algebraMap R _ (W_ ℤ _), ← comp_aeval_apply]
     simp
   right_inv x := by
     ext1 n
-    simp [ghostMap, ← aeval_map_algebraMap R _ (W_ ℤ n),
-      ← comp_aeval_apply, -aeval_eq_eval]
+    simp_rw [funext (ghostMap_apply _), ghostComponent_apply,
+      ← aeval_map_algebraMap R _ (W_ ℤ _), ← comp_aeval_apply]
+    simp
 
 @[simp]
 theorem coe_ghostEquiv : (ghostEquiv p R : 𝕎 R →+* ℕ → R) = ghostMap :=
