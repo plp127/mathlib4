@@ -62,6 +62,7 @@ local notation "W_" => wittPolynomial p
 
 namespace WittVector
 
+variable (p R) in
 instance : CommRing (𝕎 R) := fast_instance%
   have inj : Function.Injective fun (x : 𝕎 (MvPolynomial R ℤ)) (n : ℕ) =>
       aeval x.coeff (W_ (MvPolynomial R ℤ) n) := by
