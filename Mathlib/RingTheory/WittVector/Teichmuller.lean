@@ -76,7 +76,7 @@ private theorem map_teichmullerFun (f : R →+* S) (r : R) :
 
 private theorem teichmuller_mul_aux₁ {R : Type*} (x y : MvPolynomial R ℚ) :
     teichmullerFun p (x * y) = teichmullerFun p x * teichmullerFun p y := by
-  apply (ghostMap.bijective_of_invertible p (MvPolynomial R ℚ)).1
+  apply (ghostMap_bijective_of_invertible p (MvPolynomial R ℚ)).1
   rw [map_mul]
   ext1 n
   simp only [Pi.mul_apply, ghostMap_apply, ghostComponent_teichmullerFun, mul_pow]

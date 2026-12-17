@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.WittVector.IsPoly
 
+import Mathlib.RingTheory.MvPolynomial.Tower
+
 set_option doc.verso true
 set_option doc.verso.suggestions false
 
@@ -182,25 +184,25 @@ theorem init_init (x : 𝕎 R) (n : ℕ) : init n (init n x) = init n x := by
 section
 
 theorem init_add (x y : 𝕎 R) (n : ℕ) : init n (x + y) = init n (init n x + init n y) := by
-  init_ring using wittAdd_vars
+  init_ring using vars_wittAdd
 
 theorem init_mul (x y : 𝕎 R) (n : ℕ) : init n (x * y) = init n (init n x * init n y) := by
-  init_ring using wittMul_vars
+  init_ring using vars_wittMul
 
 theorem init_neg (x : 𝕎 R) (n : ℕ) : init n (-x) = init n (-init n x) := by
-  init_ring using wittNeg_vars
+  init_ring using vars_wittNeg
 
 theorem init_sub (x y : 𝕎 R) (n : ℕ) : init n (x - y) = init n (init n x - init n y) := by
-  init_ring using wittSub_vars
+  init_ring using vars_wittSub
 
 theorem init_nsmul (m : ℕ) (x : 𝕎 R) (n : ℕ) : init n (m • x) = init n (m • init n x) := by
-  init_ring using fun p [Fact (Nat.Prime p)] n => wittNSMul_vars p m n
+  init_ring using fun p [Fact (Nat.Prime p)] n => vars_wittNSMul p m n
 
 theorem init_zsmul (m : ℤ) (x : 𝕎 R) (n : ℕ) : init n (m • x) = init n (m • init n x) := by
-  init_ring using fun p [Fact (Nat.Prime p)] n => wittZSMul_vars p m n
+  init_ring using fun p [Fact (Nat.Prime p)] n => vars_wittZSMul p m n
 
 theorem init_pow (m : ℕ) (x : 𝕎 R) (n : ℕ) : init n (x ^ m) = init n (init n x ^ m) := by
-  init_ring using fun p [Fact (Nat.Prime p)] n => wittPow_vars p m n
+  init_ring using fun p [Fact (Nat.Prime p)] n => vars_wittPow p m n
 
 end
 section

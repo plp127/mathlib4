@@ -225,7 +225,7 @@ This no longer seems to be an issue, so that such instances can be defined direc
 class IsPoly₂ (f : ∀ ⦃R⦄ [CommRing R], WittVector p R → 𝕎 R → 𝕎 R) : Prop where mk' ::
   poly :
     ∃ φ : ℕ → MvPolynomial (Fin 2 × ℕ) ℤ,
-      ∀ ⦃R⦄ [CommRing R] (x y : 𝕎 R), (f x y).coeff = fun n => peval (φ n) ![x.coeff, y.coeff]
+      ∀ ⦃R⦄ [CommRing R] (x y : 𝕎 R), (f x y).coeff = peval φ ![x.coeff, y.coeff]
 
 variable {p}
 
@@ -253,7 +253,7 @@ instance IsPoly.comp₂ {g f} [hg : IsPoly p g] [hf : IsPoly₂ p f] :
   obtain ⟨ψ, hg⟩ := hg
   use fun n => aeval φ (ψ n)
   intros
-  simp only [peval, comp_aeval_apply, hg, hf]
+  simp only [peval_def, comp_aeval_apply, hg, hf]
 
 /-- The diagonal `fun x ↦ f x x` of a polynomial function `f` is polynomial. -/
 instance IsPoly₂.diag {f} [hf : IsPoly₂ p f] : IsPoly p fun _ _Rcr x => f x x := by
@@ -322,11 +322,11 @@ end ZeroOne
 
 /-- Addition of Witt vectors is a polynomial function. -/
 instance addIsPoly₂ : IsPoly₂ p fun _ _ => (· + ·) :=
-  ⟨⟨wittAdd p, by intros; ext; exact add_coeff _ _ _⟩⟩
+  ⟨⟨wittAdd p, by intros; simp [add_def]⟩⟩
 
 /-- Multiplication of Witt vectors is a polynomial function. -/
 instance mulIsPoly₂ : IsPoly₂ p fun _ _ => (· * ·) :=
-  ⟨⟨wittMul p, by intros; ext; exact mul_coeff _ _ _⟩⟩
+  ⟨⟨wittMul p, by intros; simp [mul_def]⟩⟩
 
 -- unfortunately this is not universe polymorphic, merely because `f` isn't
 theorem IsPoly.map {f} (hf : IsPoly p f) (g : R →+* S) (x : 𝕎 R) :
