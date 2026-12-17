@@ -49,9 +49,7 @@ and then apply `Function.Surjective.commRing` to transfer the ring structure to 
 * {cite "CL21"}[Commelin and Lewis, _Formalizing the Ring of Witt Vectors_]
 -/
 
-@[expose] public section
-
-noncomputable section
+@[expose] public noncomputable section
 
 open MvPolynomial Function
 
