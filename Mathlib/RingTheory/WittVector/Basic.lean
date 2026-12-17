@@ -68,9 +68,9 @@ instance : CommRing (𝕎 R) := fast_instance%
     -- but we need to have the ring structure already to define `ghostMap` as a `RingHom`
     intro x y hxy
     ext1 n
-    have h := congr(aeval (fun k => map (Int.castRingHom ℚ) ($hxy k))
+    have h := congr(aeval (map (Int.castRingHom ℚ) ∘ $hxy)
       (xInTermsOfW p (MvPolynomial R ℚ) n))
-    dsimp only at h
+    dsimp only [Function.comp_def] at h
     conv at h =>
       congr <;>
       · enter [1, 1, k]
