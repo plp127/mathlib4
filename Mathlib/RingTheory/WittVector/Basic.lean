@@ -28,20 +28,20 @@ satisfy the axioms of a commutative ring.
   This is a ring homomorphism.
 * `WittVector.ghostMap`: a ring homomorphism `𝕎 R →+* (ℕ → R)`, obtained by packaging
   all the ghost components together.
-  If `p` is invertible in `R`, then the ghost map is an equivalence,
-  which we use to define the ring operations on `𝕎 R`.
-* `WittVector.CommRing`: the ring structure induced by the ghost components.
-
-## Notation
-
-We use notation `𝕎 R`, entered `\bbW`, for the Witt vectors over `R`.
+  If `p` is invertible in `R`, then the ghost map is an equivalence.
 
 ## Implementation notes
 
-As we prove that the ghost components respect the ring operations, we face a number of repetitive
-proofs. To avoid duplicating code we factor these proofs into a custom tactic, only slightly more
-powerful than a tactic macro. This tactic is not particularly useful outside of its applications
-in this file.
+Proving the ring axioms on `𝕎 R` directly using the Witt structure polynomials turns out to be
+extremely repetitive and verbose. So instead, we use the fact that when `p` is invertible in `R`
+the ghost components define an isomorphism between `𝕎 R` and `ℕ → R`.
+Then we can use `Function.Injective.commRing` to verify the ring axioms on the Witt vectors of any
+ring where `p` is invertible, and consequently also any subring of a ring where `p` is invertible.
+In particular this works for `MvPolynomial R ℤ`,
+which embeds into `MvPolynomial R ℚ` where `p` is invertible.
+Then to show the ring axioms on any arbitrary ring we use functoriality of `WittVector`
+to lift the map `aeval id : MvPolynomial R ℤ →+* R` to a map of Witt vectors,
+and then apply `Function.Surjective.commRing` to transfer the ring structure to `𝕎 R`.
 
 ## References
 
@@ -65,6 +65,8 @@ namespace WittVector
 instance : CommRing (𝕎 R) := fast_instance%
   have inj : Function.Injective fun (x : 𝕎 (MvPolynomial R ℤ)) (n : ℕ) =>
       aeval x.coeff (W_ (MvPolynomial R ℤ) n) := by
+    -- this is just injectivity of `ghostMap` in `MvPolynomial R ℤ`,
+    -- but we need to have the ring structure already to define `ghostMap` as a `RingHom`
     intro x y hxy
     ext1 n
     have h := congr(aeval (fun k => map (Int.castRingHom ℚ) ($hxy k))
@@ -109,7 +111,7 @@ namespace WittVector
 
 section GhostFun
 
-@[deprecated FinVec.etaExpand +typeChanged (since := "2026-12-17")]
+@[deprecated FinVec.etaExpand_eq +typeChanged (since := "2026-12-17")]
 theorem matrix_vecEmpty_coeff {R} [CommRing R] (i j) :
     @coeff p _ R _ (Matrix.vecEmpty i) j = (Matrix.vecEmpty i : ℕ → R) j := by
   rcases i with ⟨_ | _ | _ | _ | i_val, ⟨⟩⟩
