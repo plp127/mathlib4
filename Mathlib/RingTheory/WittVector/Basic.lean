@@ -105,23 +105,6 @@ instance : CommRing (𝕎 R) := fast_instance%
     (fun c => by simp_rw [natCast_def, Function.comp_def, comp_peval_apply]; rfl)
     (fun c => by simp_rw [intCast_def, Function.comp_def, comp_peval_apply]; rfl)
 
-end WittVector
-
-namespace WittVector
-
-section GhostFun
-
-@[deprecated FinVec.etaExpand_eq +typeChanged (since := "2026-12-17")]
-theorem matrix_vecEmpty_coeff {R} [CommRing R] (i j) :
-    @coeff p _ R _ (Matrix.vecEmpty i) j = (Matrix.vecEmpty i : ℕ → R) j := by
-  rcases i with ⟨_ | _ | _ | _ | i_val, ⟨⟩⟩
-
-end GhostFun
-
-variable (p) (R)
-
-variable {p R}
-
 /-- `WittVector.map f` is the ring homomorphism `𝕎 R →+* 𝕎 S` naturally induced
 by a ring homomorphism `f : R →+* S`. It acts coefficientwise. -/
 def map (f : R →+* S) : 𝕎 R →+* 𝕎 S where
@@ -230,6 +213,8 @@ noncomputable def constantCoeff : 𝕎 R →+* R where
 instance [Nontrivial R] : Nontrivial (𝕎 R) :=
   constantCoeff.domain_nontrivial
 
+section deprecated
+
 /-- `f : α → β` induces a map from `𝕎 α` to `𝕎 β` by applying `f` componentwise.
 If `f` is a ring homomorphism, then so is `f`, see `WittVector.map f`. -/
 @[deprecated map +typeChanged (since := "2026-12-17")]
@@ -287,5 +272,16 @@ theorem natCast (n : ℕ) : mapFun f (n : 𝕎 R) = n := map_natCast (map f) n
 theorem intCast (n : ℤ) : mapFun f (n : 𝕎 R) = n := map_intCast (map f) n
 
 end mapFun
+
+section GhostFun
+
+@[deprecated FinVec.etaExpand_eq +typeChanged (since := "2026-12-17")]
+theorem matrix_vecEmpty_coeff {R} [CommRing R] (i j) :
+    @coeff p _ R _ (Matrix.vecEmpty i) j = (Matrix.vecEmpty i : ℕ → R) j := by
+  rcases i with ⟨_ | _ | _ | _ | i_val, ⟨⟩⟩
+
+end GhostFun
+
+end deprecated
 
 end WittVector
