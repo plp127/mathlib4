@@ -7,8 +7,6 @@ module
 
 public import Mathlib.RingTheory.WittVector.IsPoly
 
-import Mathlib.RingTheory.MvPolynomial.Tower
-
 set_option doc.verso true
 set_option doc.verso.suggestions false
 
