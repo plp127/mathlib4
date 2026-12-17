@@ -219,8 +219,8 @@ instance frobeniusFun_isPoly : IsPoly p fun R _ Rcr => @frobeniusFun p R _ _ Rcr
 @[ghost_simps]
 theorem ghostComponent_frobeniusFun (n : ℕ) (x : 𝕎 R) :
     ghostComponent n (frobeniusFun x) = ghostComponent (n + 1) x := by
-  simp only [ghostComponent_apply, frobeniusFun,
-    ← aeval_frobeniusPoly_wittPolynomial, comp_aeval_apply]
+  simp only [ghostComponent_apply, frobeniusFun, ← aeval_frobeniusPoly_wittPolynomial,
+    comp_aeval_apply]
 
 /--
 If `R` has characteristic `p`, then there is a ring endomorphism
