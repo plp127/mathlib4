@@ -9,6 +9,8 @@ public import Mathlib.Algebra.MvPolynomial.Counit
 public import Mathlib.Algebra.MvPolynomial.Invertible
 public import Mathlib.RingTheory.WittVector.Defs
 
+import Mathlib.RingTheory.MvPolynomial.Tower
+
 set_option doc.verso true
 set_option doc.verso.suggestions false
 
@@ -150,7 +152,7 @@ theorem map_eq_zero_iff (f : R →+* S) {x : WittVector p R} :
 /-- `WittVector.ghostMap` is a ring homomorphism that maps each Witt vector
 to the sequence of its ghost components. -/
 def ghostMap : 𝕎 R →+* ℕ → R where
-  toFun x n := aeval x.coeff (W_ R n)
+  toFun x n := aeval x.coeff (W_ ℤ n)
   map_zero' := funext fun n => by simp [zero_def, aeval_peval_wittZero_wittPolynomial]
   map_one' := funext fun n => by simp [one_def, aeval_peval_wittOne_wittPolynomial]
   map_add' x y := funext fun n => by simp [add_def, aeval_peval_wittAdd_wittPolynomial]
@@ -161,7 +163,7 @@ producing a value in `R`. -/
 def ghostComponent (n : ℕ) : 𝕎 R →+* R :=
   (Pi.evalRingHom _ n).comp ghostMap
 
-theorem ghostComponent_apply (n : ℕ) (x : 𝕎 R) : ghostComponent n x = aeval x.coeff (W_ R n) :=
+theorem ghostComponent_apply (n : ℕ) (x : 𝕎 R) : ghostComponent n x = aeval x.coeff (W_ ℤ n) :=
   rfl
 
 theorem pow_dvd_ghostComponent_of_dvd_coeff {x : 𝕎 R} {n : ℕ}
@@ -184,8 +186,6 @@ section Invertible
 variable (p R)
 variable [Invertible (p : R)]
 
-set_option backward.privateInPublic true in
-set_option backward.privateInPublic.warn false in
 /-- `WittVector.ghostMap` is a ring isomorphism when `p` is invertible in `R`. -/
 def ghostEquiv : 𝕎 R ≃+* (ℕ → R) where
   __ := ghostMap
@@ -193,10 +193,13 @@ def ghostEquiv : 𝕎 R ≃+* (ℕ → R) where
   invFun x := mk p fun n => aeval x (xInTermsOfW p R n)
   left_inv x := by
     ext1 n
-    simp [ghostMap, ← comp_aeval_apply, -aeval_eq_eval]
+    simp [ghostMap, ← aeval_map_algebraMap R x.coeff,
+      ← comp_aeval_apply, -aeval_eq_eval]
+    simp
   right_inv x := by
     ext1 n
-    simp [ghostMap, ← comp_aeval_apply, -aeval_eq_eval]
+    simp [ghostMap, ← aeval_map_algebraMap R _ (W_ ℤ n),
+      ← comp_aeval_apply, -aeval_eq_eval]
 
 @[simp]
 theorem coe_ghostEquiv : (ghostEquiv p R : 𝕎 R →+* ℕ → R) = ghostMap :=
