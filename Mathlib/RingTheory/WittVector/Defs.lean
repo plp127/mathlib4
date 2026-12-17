@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.WittVector.StructurePolynomial
 
+import Mathlib.RingTheory.MvPolynomial.Tower
+
 set_option doc.verso true
 set_option doc.verso.suggestions false
 
@@ -229,105 +231,80 @@ def peval {k : ℕ} (φ : ℕ → MvPolynomial (Fin k × ℕ) ℤ) (x : Fin k �
 theorem peval_def {k : ℕ} (φ : ℕ → MvPolynomial (Fin k × ℕ) ℤ) (x : Fin k → ℕ → R) :
     peval φ x = fun n => aeval (Function.uncurry x) (φ n) := rfl
 
-theorem peval_assoc {k l : ℕ}
-    (φ : ℕ → MvPolynomial (Fin l × ℕ) ℤ)
-    (x : Fin k → ℕ → R) (y : Fin l → ℕ → MvPolynomial (Fin k × ℕ) ℤ) :
-    peval (peval φ y) x = peval φ (FinVec.etaExpand fun i => peval (y i) x) := by
+section peval
+variable {S : Type*} [CommRing S]
+
+theorem comp_peval_apply {F : Type*} [FunLike F R S] [RingHomClass F R S] {k n : ℕ}
+    (φ : ℕ → MvPolynomial (Fin k × ℕ) ℤ)
+    (f : F) (x : Fin k → ℕ → R) :
+    f (peval φ x n) = peval φ (FinVec.etaExpand fun i j => f (x i j)) n := by
   unfold peval
-  conv =>
-    enter [1, n]
-    erw [comp_aeval_apply]
+  rw [← RingHom.coe_coe, ← RingHom.toIntAlgHom_apply, comp_aeval_apply]
   simp [Function.uncurry_def]
 
-theorem peval_X {k l : ℕ} (n : Fin k → Fin l)
-    (φ : ℕ → MvPolynomial (Fin k × ℕ) ℤ)
-    (x : Fin l → ℕ → R) :
-    peval (peval φ (FinVec.etaExpand fun i c => X (n i, c))) x =
-    peval φ (FinVec.etaExpand fun i => x (n i)) := by
-  rw [peval_assoc]
-  congr
-  simp [peval_def]
+variable [Algebra R S]
 
-theorem peval_X_0 {l : ℕ}
-    (φ : ℕ → MvPolynomial (Fin 0 × ℕ) ℤ)
-    (x : Fin l → ℕ → R) :
-    peval (peval φ ![]) x = peval φ ![] :=
-  peval_X ![] φ x
-
-theorem peval_X_1 {l : ℕ} (n : Fin l)
-    (φ : ℕ → MvPolynomial (Fin 1 × ℕ) ℤ)
-    (x : Fin l → ℕ → R) :
-    peval (peval φ ![fun c => X (n, c)]) x = peval φ ![x n] :=
-  peval_X ![n] φ x
-
-theorem peval_X_2 {l : ℕ} (n m : Fin l)
-    (φ : ℕ → MvPolynomial (Fin 2 × ℕ) ℤ)
-    (x : Fin l → ℕ → R) :
-    peval (peval φ ![fun c => X (n, c), fun c => X (m, c)]) x = peval φ ![x n, x m] :=
-  peval_X ![n, m] φ x
-
-theorem peval_X_left {k : ℕ} (c : Fin k)
-    (x : Fin k → ℕ → R) :
-    peval (fun n => X (c, n)) x = x c := by
-  simp [peval_def]
-
-theorem aeval_peval_wittStructureInt_wittPolynomial {n : ℕ}
-    {k : ℕ} (Φ : MvPolynomial (Fin k) ℤ) (x : Fin k → ℕ → R) :
-    aeval (peval (wittStructureInt p Φ) x) (wittPolynomial p ℤ n) =
-    aeval (fun i => aeval (x i) (wittPolynomial p ℤ n)) Φ := by
-  rw [peval_def, ← comp_aeval_apply, aeval_wittStructureInt_wittPolynomial, comp_aeval_apply]
+theorem aeval_peval_wittStructureInt_wittPolynomial {S : Type*} [CommRing S]
+    [Algebra R S] {n : ℕ}
+    {k : ℕ} (Φ : MvPolynomial (Fin k) ℤ) (x : Fin k → ℕ → S) :
+    aeval (peval (wittStructureInt p Φ) x) (wittPolynomial p R n) =
+    aeval (fun i => aeval (x i) (wittPolynomial p R n)) Φ := by
+  simp_rw [peval_def, ← map_wittPolynomial p (algebraMap ℤ R), aeval_map_algebraMap,
+    ← comp_aeval_apply, aeval_wittStructureInt_wittPolynomial, comp_aeval_apply]
   simp [aeval_rename, Function.uncurry_def, Function.comp_def]
 
-theorem aeval_peval_wittZero_wittPolynomial {n : ℕ} (x : Fin 0 → ℕ → R) :
-    aeval (peval (wittZero p) x) (wittPolynomial p ℤ n) = 0 := by
+theorem aeval_peval_wittZero_wittPolynomial {n : ℕ} (x : Fin 0 → ℕ → S) :
+    aeval (peval (wittZero p) x) (wittPolynomial p R n) = 0 := by
   simp [wittZero, aeval_peval_wittStructureInt_wittPolynomial]
 
-theorem aeval_peval_wittOne_wittPolynomial {n : ℕ} (x : Fin 0 → ℕ → R) :
-    aeval (peval (wittOne p) x) (wittPolynomial p ℤ n) = 1 := by
+theorem aeval_peval_wittOne_wittPolynomial {n : ℕ} (x : Fin 0 → ℕ → S) :
+    aeval (peval (wittOne p) x) (wittPolynomial p R n) = 1 := by
   simp [wittOne, aeval_peval_wittStructureInt_wittPolynomial]
 
-theorem aeval_peval_wittAdd_wittPolynomial {n : ℕ} (x : Fin 2 → ℕ → R) :
-    aeval (peval (wittAdd p) x) (wittPolynomial p ℤ n) =
-    aeval (x 0) (wittPolynomial p ℤ n) + aeval (x 1) (wittPolynomial p ℤ n) := by
+theorem aeval_peval_wittAdd_wittPolynomial {n : ℕ} (x : Fin 2 → ℕ → S) :
+    aeval (peval (wittAdd p) x) (wittPolynomial p R n) =
+    aeval (x 0) (wittPolynomial p R n) + aeval (x 1) (wittPolynomial p R n) := by
   simp [wittAdd, aeval_peval_wittStructureInt_wittPolynomial]
 
-theorem aeval_peval_wittSub_wittPolynomial {n : ℕ} (x : Fin 2 → ℕ → R) :
-    aeval (peval (wittSub p) x) (wittPolynomial p ℤ n) =
-    aeval (x 0) (wittPolynomial p ℤ n) - aeval (x 1) (wittPolynomial p ℤ n) := by
+theorem aeval_peval_wittSub_wittPolynomial {n : ℕ} (x : Fin 2 → ℕ → S) :
+    aeval (peval (wittSub p) x) (wittPolynomial p R n) =
+    aeval (x 0) (wittPolynomial p R n) - aeval (x 1) (wittPolynomial p R n) := by
   simp [wittSub, aeval_peval_wittStructureInt_wittPolynomial]
 
-theorem aeval_peval_wittNSMul_wittPolynomial {n m : ℕ} (x : Fin 1 → ℕ → R) :
-    aeval (peval (wittNSMul p m) x) (wittPolynomial p ℤ n) =
-    m • aeval (x 0) (wittPolynomial p ℤ n) := by
+theorem aeval_peval_wittNSMul_wittPolynomial {n m : ℕ} (x : Fin 1 → ℕ → S) :
+    aeval (peval (wittNSMul p m) x) (wittPolynomial p R n) =
+    m • aeval (x 0) (wittPolynomial p R n) := by
   simp [wittNSMul, aeval_peval_wittStructureInt_wittPolynomial]
 
-theorem aeval_peval_wittZSMul_wittPolynomial {n : ℕ} {m : ℤ} (x : Fin 1 → ℕ → R) :
-    aeval (peval (wittZSMul p m) x) (wittPolynomial p ℤ n) =
-    m • aeval (x 0) (wittPolynomial p ℤ n) := by
+theorem aeval_peval_wittZSMul_wittPolynomial {n : ℕ} {m : ℤ} (x : Fin 1 → ℕ → S) :
+    aeval (peval (wittZSMul p m) x) (wittPolynomial p R n) =
+    m • aeval (x 0) (wittPolynomial p R n) := by
   simp [wittZSMul, aeval_peval_wittStructureInt_wittPolynomial]
 
-theorem aeval_peval_wittMul_wittPolynomial {n : ℕ} (x : Fin 2 → ℕ → R) :
-    aeval (peval (wittMul p) x) (wittPolynomial p ℤ n) =
-    aeval (x 0) (wittPolynomial p ℤ n) * aeval (x 1) (wittPolynomial p ℤ n) := by
+theorem aeval_peval_wittMul_wittPolynomial {n : ℕ} (x : Fin 2 → ℕ → S) :
+    aeval (peval (wittMul p) x) (wittPolynomial p R n) =
+    aeval (x 0) (wittPolynomial p R n) * aeval (x 1) (wittPolynomial p R n) := by
   simp [wittMul, aeval_peval_wittStructureInt_wittPolynomial]
 
-theorem aeval_peval_wittNeg_wittPolynomial {n : ℕ} (x : Fin 1 → ℕ → R) :
-    aeval (peval (wittNeg p) x) (wittPolynomial p ℤ n) =
-    -aeval (x 0) (wittPolynomial p ℤ n) := by
+theorem aeval_peval_wittNeg_wittPolynomial {n : ℕ} (x : Fin 1 → ℕ → S) :
+    aeval (peval (wittNeg p) x) (wittPolynomial p R n) =
+    -aeval (x 0) (wittPolynomial p R n) := by
   simp [wittNeg, aeval_peval_wittStructureInt_wittPolynomial]
 
-theorem aeval_peval_wittPow_wittPolynomial {n m : ℕ} (x : Fin 1 → ℕ → R) :
-    aeval (peval (wittPow p m) x) (wittPolynomial p ℤ n) =
-    aeval (x 0) (wittPolynomial p ℤ n) ^ m := by
+theorem aeval_peval_wittPow_wittPolynomial {n m : ℕ} (x : Fin 1 → ℕ → S) :
+    aeval (peval (wittPow p m) x) (wittPolynomial p R n) =
+    aeval (x 0) (wittPolynomial p R n) ^ m := by
   simp [wittPow, aeval_peval_wittStructureInt_wittPolynomial]
 
-theorem aeval_peval_wittNatCast_wittPolynomial {n m : ℕ} (x : Fin 0 → ℕ → R) :
-    aeval (peval (wittNatCast p m) x) (wittPolynomial p ℤ n) = m := by
+theorem aeval_peval_wittNatCast_wittPolynomial {n m : ℕ} (x : Fin 0 → ℕ → S) :
+    aeval (peval (wittNatCast p m) x) (wittPolynomial p R n) = m := by
   simp [wittNatCast, aeval_peval_wittStructureInt_wittPolynomial]
 
-theorem aeval_peval_wittIntCast_wittPolynomial {n : ℕ} {m : ℤ} (x : Fin 0 → ℕ → R) :
-    aeval (peval (wittIntCast p m) x) (wittPolynomial p ℤ n) = m := by
+theorem aeval_peval_wittIntCast_wittPolynomial {n : ℕ} {m : ℤ} (x : Fin 0 → ℕ → S) :
+    aeval (peval (wittIntCast p m) x) (wittPolynomial p R n) = m := by
   simp [wittIntCast, aeval_peval_wittStructureInt_wittPolynomial]
+
+end peval
 
 /--
 Let `φ` be a family of polynomials, indexed by natural numbers, whose variables come from the

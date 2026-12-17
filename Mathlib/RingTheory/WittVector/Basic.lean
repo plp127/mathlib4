@@ -60,203 +60,83 @@ local notation "W_" => wittPolynomial p
 
 namespace WittVector
 
-/-- `f : α → β` induces a map from `𝕎 α` to `𝕎 β` by applying `f` componentwise.
-If `f` is a ring homomorphism, then so is `f`, see `WittVector.map f`. -/
-def mapFun (f : R → S) : 𝕎 R → 𝕎 S := fun x => mk _ (f ∘ x.coeff)
-
-namespace mapFun
-
-theorem injective (f : R → S) (hf : Injective f) : Injective (mapFun f : 𝕎 R → 𝕎 S) :=
-  fun _ _ h => ext fun n => hf congr(coeff $h n)
-
-theorem surjective (f : R → S) (hf : Surjective f) : Surjective (mapFun f : 𝕎 R → 𝕎 S) := fun x =>
-  ⟨mk _ fun n => Classical.choose <| hf <| x.coeff n,
-    by ext n; simp only [mapFun, coeff_mk, comp_apply, Classical.choose_spec (hf (x.coeff n))]⟩
-
-/-- Auxiliary tactic for showing that `mapFun` respects the ring operations. -/
-local macro "map_fun_tac" : tactic => `(tactic| (
-  -- TODO: the Lean 3 version of this tactic was more functional
-  ext n
-  simp only [mapFun, mk, comp_apply, zero_coeff, map_zero,
-    -- the lemmas on the next line do not have the `simp` tag in mathlib4
-    add_coeff, sub_coeff, mul_coeff, neg_coeff, nsmul_coeff, zsmul_coeff, pow_coeff,
-    peval, map_aeval, algebraMap_int_eq, coe_eval₂Hom] <;>
-  try { cases n <;> simp <;> done } <;> -- this line solves `one`
-  apply eval₂Hom_congr (RingHom.ext_int _ _) _ rfl <;>
-  ext ⟨i, k⟩ <;>
-    fin_cases i <;> rfl))
-
--- Porting note: using `(x y : 𝕎 R)` instead of `(x y : WittVector p R)` produced sorries.
-variable (f : R →+* S) (x y : WittVector p R)
-
---  and until `pow`.
--- We do not tag these lemmas as `@[simp]` because they will be bundled in `map` later on.
-theorem zero : mapFun f (0 : 𝕎 R) = 0 := by map_fun_tac
-
-theorem one : mapFun f (1 : 𝕎 R) = 1 := by map_fun_tac
-
-theorem add : mapFun f (x + y) = mapFun f x + mapFun f y := by map_fun_tac
-
-theorem sub : mapFun f (x - y) = mapFun f x - mapFun f y := by map_fun_tac
-
-theorem mul : mapFun f (x * y) = mapFun f x * mapFun f y := by map_fun_tac
-
-theorem neg : mapFun f (-x) = -mapFun f x := by map_fun_tac
-
-theorem nsmul (n : ℕ) (x : WittVector p R) : mapFun f (n • x) = n • mapFun f x := by map_fun_tac
-
-theorem zsmul (z : ℤ) (x : WittVector p R) : mapFun f (z • x) = z • mapFun f x := by map_fun_tac
-
-theorem pow (n : ℕ) : mapFun f (x ^ n) = mapFun f x ^ n := by map_fun_tac
-
-theorem natCast (n : ℕ) : mapFun f (n : 𝕎 R) = n :=
-  show mapFun f n.unaryCast = (n : WittVector p S) by
-    induction n <;> simp [*, Nat.unaryCast, add, one, zero] <;> rfl
-
-theorem intCast (n : ℤ) : mapFun f (n : 𝕎 R) = n :=
-  show mapFun f n.castDef = (n : WittVector p S) by
-    cases n <;> simp [*, Int.castDef, neg, natCast] <;> rfl
-
-end mapFun
+instance : CommRing (𝕎 R) := fast_instance%
+  have inj : Function.Injective fun (x : 𝕎 (MvPolynomial R ℤ)) (n : ℕ) =>
+      aeval x.coeff (W_ (MvPolynomial R ℤ) n) := by
+    intro x y hxy
+    ext1 n
+    have h := congr(aeval (fun k => map (Int.castRingHom ℚ) ($hxy k))
+      (xInTermsOfW p (MvPolynomial R ℚ) n))
+    dsimp only at h
+    conv at h =>
+      congr <;>
+      · enter [1, 1, k]
+        rw [map_aeval_eq_aeval_map (map (Int.castRingHom ℚ)) (map (Int.castRingHom ℚ)) (by simp)]
+    simp_rw [map_wittPolynomial, ← comp_aeval_apply, aeval_wittPolynomial_xInTermsOfW, aeval_X] at h
+    exact map_injective _ Int.cast_injective h
+  have surj : Function.Surjective (fun x : 𝕎 (MvPolynomial R ℤ) => mk p (aeval id ∘ x.coeff)) :=
+    fun x => ⟨mk p (X ∘ x.coeff), by simp [Function.comp_def]⟩
+  let := inj.commRing _
+    (funext fun n => by simp [zero_def, aeval_peval_wittZero_wittPolynomial])
+    (funext fun n => by simp [one_def, aeval_peval_wittOne_wittPolynomial])
+    (fun x y => funext fun n => by simp [add_def, aeval_peval_wittAdd_wittPolynomial])
+    (fun x y => funext fun n => by simp [mul_def, aeval_peval_wittMul_wittPolynomial])
+    (fun x => funext fun n => by simp [neg_def, aeval_peval_wittNeg_wittPolynomial])
+    (fun x y => funext fun n => by simp [sub_def, aeval_peval_wittSub_wittPolynomial])
+    (fun c x => funext fun n => by simp [nsmul_def, aeval_peval_wittNSMul_wittPolynomial])
+    (fun c x => funext fun n => by simp [zsmul_def, aeval_peval_wittZSMul_wittPolynomial])
+    (fun x c => funext fun n => by simp [pow_def, aeval_peval_wittPow_wittPolynomial])
+    (fun c => funext fun n => by simp [natCast_def, aeval_peval_wittNatCast_wittPolynomial])
+    (fun c => funext fun n => by simp [intCast_def, aeval_peval_wittIntCast_wittPolynomial])
+  surj.commRing _
+    (by simp_rw [zero_def, Function.comp_def, comp_peval_apply]; rfl)
+    (by simp_rw [one_def, Function.comp_def, comp_peval_apply]; rfl)
+    (fun x y => by simp_rw [add_def, Function.comp_def, comp_peval_apply]; rfl)
+    (fun x y => by simp_rw [mul_def, Function.comp_def, comp_peval_apply]; rfl)
+    (fun x => by simp_rw [neg_def, Function.comp_def, comp_peval_apply]; rfl)
+    (fun x y => by simp_rw [sub_def, Function.comp_def, comp_peval_apply]; rfl)
+    (fun c x => by simp_rw [nsmul_def, Function.comp_def, comp_peval_apply]; rfl)
+    (fun c x => by simp_rw [zsmul_def, Function.comp_def, comp_peval_apply]; rfl)
+    (fun x c => by simp_rw [pow_def, Function.comp_def, comp_peval_apply]; rfl)
+    (fun c => by simp_rw [natCast_def, Function.comp_def, comp_peval_apply]; rfl)
+    (fun c => by simp_rw [intCast_def, Function.comp_def, comp_peval_apply]; rfl)
 
 end WittVector
 
 namespace WittVector
 
-set_option backward.privateInPublic true in
-/-- Evaluates the `n`th Witt polynomial on the first `n` coefficients of `x`,
-producing a value in `R`.
-This function will be bundled as the ring homomorphism `WittVector.ghostMap`
-once the ring structure is available,
-but we rely on it to set up the ring structure in the first place. -/
-private def ghostFun : 𝕎 R → ℕ → R := fun x n => aeval x.coeff (W_ ℤ n)
-
-section Tactic
-open Lean Elab Tactic
-
-/-- An auxiliary tactic for proving that `ghostFun` respects the ring operations. -/
-elab "ghost_fun_tac " φ:term ", " fn:term : tactic => do
-  evalTactic (← `(tactic| (
-  ext n
-  have := congr_fun (congr_arg (@peval R _ _) (aeval_wittStructureInt_wittPolynomial p $φ n)) $fn
-  simp only [wittZero, OfNat.ofNat, Zero.zero, wittOne, One.one,
-    HAdd.hAdd, Add.add, HSub.hSub, Sub.sub, Neg.neg, HMul.hMul, Mul.mul, HPow.hPow, Pow.pow,
-    wittNSMul, wittZSMul, HSMul.hSMul, SMul.smul]
-  simpa +unfoldPartialApp [WittVector.ghostFun, aeval_rename, comp_aeval_apply _ (aeval _),
-    comp, uncurry, peval, eval] using! this
-  )))
-
-end Tactic
-
 section GhostFun
 
--- The following lemmas are not `@[simp]` because they will be bundled in `ghostMap` later on.
-
-@[local simp]
+@[deprecated FinVec.etaExpand +typeChanged (since := "2026-12-17")]
 theorem matrix_vecEmpty_coeff {R} [CommRing R] (i j) :
     @coeff p _ R _ (Matrix.vecEmpty i) j = (Matrix.vecEmpty i : ℕ → R) j := by
   rcases i with ⟨_ | _ | _ | _ | i_val, ⟨⟩⟩
-
-variable (x y : WittVector p R)
-
-set_option backward.privateInPublic true in
-private theorem ghostFun_zero : ghostFun (0 : 𝕎 R) = 0 := by
-  ghost_fun_tac 0, ![]
-
-set_option backward.privateInPublic true in
-private theorem ghostFun_one : ghostFun (1 : 𝕎 R) = 1 := by
-  ghost_fun_tac 1, ![]
-
-set_option backward.privateInPublic true in
-private theorem ghostFun_add : ghostFun (x + y) = ghostFun x + ghostFun y := by
-  ghost_fun_tac X 0 + X 1, ![x.coeff, y.coeff]
-
-private theorem ghostFun_natCast (i : ℕ) : ghostFun (i : 𝕎 R) = i :=
-  show ghostFun i.unaryCast = _ by
-    induction i <;> simp [*, Nat.unaryCast, ghostFun_zero, ghostFun_one, ghostFun_add]
-
-private theorem ghostFun_sub : ghostFun (x - y) = ghostFun x - ghostFun y := by
-  ghost_fun_tac X 0 - X 1, ![x.coeff, y.coeff]
-
-set_option backward.privateInPublic true in
-private theorem ghostFun_mul : ghostFun (x * y) = ghostFun x * ghostFun y := by
-  ghost_fun_tac X 0 * X 1, ![x.coeff, y.coeff]
-
-private theorem ghostFun_neg : ghostFun (-x) = -ghostFun x := by ghost_fun_tac -X 0, ![x.coeff]
-
-private theorem ghostFun_intCast (i : ℤ) : ghostFun (i : 𝕎 R) = i :=
-  show ghostFun i.castDef = _ by
-    cases i <;> simp [*, Int.castDef, ghostFun_natCast, ghostFun_neg]
-
-private lemma ghostFun_nsmul (m : ℕ) (x : WittVector p R) : ghostFun (m • x) = m • ghostFun x := by
-  ghost_fun_tac m • (X 0), ![x.coeff]
-
-private lemma ghostFun_zsmul (m : ℤ) (x : WittVector p R) : ghostFun (m • x) = m • ghostFun x := by
-  ghost_fun_tac m • (X 0), ![x.coeff]
-
-private theorem ghostFun_pow (m : ℕ) : ghostFun (x ^ m) = ghostFun x ^ m := by
-  ghost_fun_tac X 0 ^ m, ![x.coeff]
 
 end GhostFun
 
 variable (p) (R)
 
-set_option backward.privateInPublic true in
-/-- The bijection between `𝕎 R` and `ℕ → R`, under the assumption that `p` is invertible in `R`.
-In `WittVector.ghostEquiv` we upgrade this to an isomorphism of rings. -/
-private def ghostEquiv' [Invertible (p : R)] : 𝕎 R ≃ (ℕ → R) where
-  toFun := ghostFun
-  invFun x := mk p fun n => aeval x (xInTermsOfW p R n)
-  left_inv := by
-    intro x
-    ext n
-    have := aeval_wittPolynomial_xInTermsOfW p R n
-    apply_fun aeval x.coeff at this
-    simpa +unfoldPartialApp only [comp_aeval_apply, aeval_X, ghostFun,
-      aeval_wittPolynomial]
-  right_inv := by
-    intro x
-    ext n
-    simpa [ghostFun, aeval_wittPolynomial] using
-      congrArg (aeval x) (aeval_xInTermsOfW_wittPolynomial p R n)
-
-private local instance comm_ring_aux₁ : CommRing (𝕎 (MvPolynomial R ℚ)) :=
-  (ghostEquiv' p (MvPolynomial R ℚ)).injective.commRing ghostFun ghostFun_zero ghostFun_one
-    ghostFun_add ghostFun_mul ghostFun_neg ghostFun_sub ghostFun_nsmul ghostFun_zsmul
-    ghostFun_pow ghostFun_natCast ghostFun_intCast
-
-set_option backward.privateInPublic true in
-private local instance comm_ring_aux₂ : CommRing (𝕎 (MvPolynomial R ℤ)) :=
-  (mapFun.injective _ <| map_injective (Int.castRingHom ℚ) Int.cast_injective).commRing _
-    (mapFun.zero _) (mapFun.one _) (mapFun.add _) (mapFun.mul _) (mapFun.neg _) (mapFun.sub _)
-    (mapFun.nsmul _) (mapFun.zsmul _) (mapFun.pow _) (mapFun.natCast _) (mapFun.intCast _)
-
-/-- The commutative ring structure on `𝕎 R`. -/
-instance : CommRing (𝕎 R) :=
-  (mapFun.surjective _ <| counit_surjective _).commRing (mapFun <| MvPolynomial.counit _)
-    (mapFun.zero _) (mapFun.one _) (mapFun.add _) (mapFun.mul _) (mapFun.neg _) (mapFun.sub _)
-    (mapFun.nsmul _) (mapFun.zsmul _) (mapFun.pow _) (mapFun.natCast _) (mapFun.intCast _)
-
 variable {p R}
 
 /-- `WittVector.map f` is the ring homomorphism `𝕎 R →+* 𝕎 S` naturally induced
 by a ring homomorphism `f : R →+* S`. It acts coefficientwise. -/
-noncomputable def map (f : R →+* S) : 𝕎 R →+* 𝕎 S where
-  toFun := mapFun f
-  map_zero' := mapFun.zero f
-  map_one' := mapFun.one f
-  map_add' := mapFun.add f
-  map_mul' := mapFun.mul f
-
-theorem map_injective (f : R →+* S) (hf : Injective f) : Injective (map f : 𝕎 R → 𝕎 S) :=
-  mapFun.injective f hf
-
-theorem map_surjective (f : R →+* S) (hf : Surjective f) : Surjective (map f : 𝕎 R → 𝕎 S) :=
-  mapFun.surjective f hf
+def map (f : R →+* S) : 𝕎 R →+* 𝕎 S where
+  toFun x := mk p (f ∘ x.coeff)
+  map_zero' := by simp_rw [zero_def, Function.comp_def, comp_peval_apply]; rfl
+  map_one' := by simp_rw [one_def, Function.comp_def, comp_peval_apply]; rfl
+  map_add' x y := by simp_rw [add_def, Function.comp_def, comp_peval_apply]; rfl
+  map_mul' x y := by simp_rw [mul_def, Function.comp_def, comp_peval_apply]; rfl
 
 @[simp]
 theorem map_coeff (f : R →+* S) (x : 𝕎 R) (n : ℕ) : (map f x).coeff n = f (x.coeff n) :=
   rfl
+
+theorem map_injective (f : R →+* S) (hf : Injective f) : Injective (map f : 𝕎 R → 𝕎 S) :=
+  fun _ _ hxy => ext fun n => hf congr(($hxy).coeff n)
+
+theorem map_surjective (f : R →+* S) (hf : Surjective f) : Surjective (map f : 𝕎 R → 𝕎 S) :=
+  fun x => ⟨mk p (Function.surjInv hf ∘ x.coeff),
+    ext fun n => by rw [map_coeff, coeff_mk, Function.comp_apply, Function.surjInv_eq hf]⟩
 
 variable (R) in
 @[simp]
@@ -264,46 +144,36 @@ theorem map_id : WittVector.map (RingHom.id R) = RingHom.id (𝕎 R) := by
   ext; simp
 
 theorem map_eq_zero_iff (f : R →+* S) {x : WittVector p R} :
-    ((map f) x) = 0 ↔ ∀ n, f (x.coeff n) = 0 := by
-  refine ⟨fun h n ↦ ?_, fun h ↦ ?_⟩
-  · apply_fun (·.coeff n) at h
-    simpa using h
-  · ext n
-    simpa using h n
+    map f x = 0 ↔ ∀ n, f (x.coeff n) = 0 := by
+  simp [WittVector.ext_iff]
 
-set_option backward.privateInPublic true in
-set_option backward.privateInPublic.warn false in
 /-- `WittVector.ghostMap` is a ring homomorphism that maps each Witt vector
 to the sequence of its ghost components. -/
 def ghostMap : 𝕎 R →+* ℕ → R where
-  toFun := ghostFun
-  map_zero' := ghostFun_zero
-  map_one' := ghostFun_one
-  map_add' := ghostFun_add
-  map_mul' := ghostFun_mul
+  toFun x n := aeval x.coeff (W_ R n)
+  map_zero' := funext fun n => by simp [zero_def, aeval_peval_wittZero_wittPolynomial]
+  map_one' := funext fun n => by simp [one_def, aeval_peval_wittOne_wittPolynomial]
+  map_add' x y := funext fun n => by simp [add_def, aeval_peval_wittAdd_wittPolynomial]
+  map_mul' x y := funext fun n => by simp [mul_def, aeval_peval_wittMul_wittPolynomial]
 
 /-- Evaluates the `n`th Witt polynomial on the first `n` coefficients of `x`,
 producing a value in `R`. -/
 def ghostComponent (n : ℕ) : 𝕎 R →+* R :=
   (Pi.evalRingHom _ n).comp ghostMap
 
-theorem ghostComponent_apply (n : ℕ) (x : 𝕎 R) : ghostComponent n x = aeval x.coeff (W_ ℤ n) :=
+theorem ghostComponent_apply (n : ℕ) (x : 𝕎 R) : ghostComponent n x = aeval x.coeff (W_ R n) :=
   rfl
 
 theorem pow_dvd_ghostComponent_of_dvd_coeff {x : 𝕎 R} {n : ℕ}
     (hx : ∀ i ≤ n, (p : R) ∣ x.coeff i) : (p : R) ^ (n + 1) ∣ ghostComponent n x := by
-  rw [WittVector.ghostComponent_apply, wittPolynomial, MvPolynomial.aeval_sum]
+  rw [WittVector.ghostComponent_apply, aeval_wittPolynomial]
   apply Finset.dvd_sum
   intro i hi
-  simp only [Finset.mem_range] at hi
-  have : (MvPolynomial.aeval x.coeff) ((MvPolynomial.monomial (R := ℤ)
-      (Finsupp.single i (p ^ (n - i)))) (p ^ i)) = ((p : R) ^ i) * (x.coeff i) ^ (p ^ (n - i)) := by
-    simp [MvPolynomial.aeval_monomial, map_pow]
-  rw [this, show n + 1 = (n - i) + 1 + i by lia, pow_add, mul_comm]
-  gcongr
-  · exact hx i (Nat.le_of_lt_succ hi)
-  · exact ((n - i).lt_two_pow_self).succ_le.trans
-        (pow_left_mono (n - i) (Nat.Prime.two_le Fact.out))
+  rw [Finset.mem_range_succ_iff] at hi
+  rw [show n + 1 = (n - i) + 1 + i by lia, pow_add, mul_comm]
+  apply mul_dvd_mul_left
+  apply pow_dvd_pow_of_dvd_of_le (hx i hi)
+  exact Nat.add_one_le_iff.2 ((n - i).lt_pow_self ‹Fact p.Prime›.out.one_lt)
 
 @[simp]
 theorem ghostMap_apply (x : 𝕎 R) (n : ℕ) : ghostMap x n = ghostComponent n x :=
@@ -317,15 +187,29 @@ variable [Invertible (p : R)]
 set_option backward.privateInPublic true in
 set_option backward.privateInPublic.warn false in
 /-- `WittVector.ghostMap` is a ring isomorphism when `p` is invertible in `R`. -/
-def ghostEquiv : 𝕎 R ≃+* (ℕ → R) :=
-  { (ghostMap : 𝕎 R →+* ℕ → R), ghostEquiv' p R with }
+def ghostEquiv : 𝕎 R ≃+* (ℕ → R) where
+  __ := ghostMap
+  toFun := ghostMap
+  invFun x := mk p fun n => aeval x (xInTermsOfW p R n)
+  left_inv x := by
+    ext1 n
+    simp [ghostMap, ← comp_aeval_apply, -aeval_eq_eval]
+  right_inv x := by
+    ext1 n
+    simp [ghostMap, ← comp_aeval_apply, -aeval_eq_eval]
 
 @[simp]
-theorem ghostEquiv_coe : (ghostEquiv p R : 𝕎 R →+* ℕ → R) = ghostMap :=
+theorem coe_ghostEquiv : (ghostEquiv p R : 𝕎 R →+* ℕ → R) = ghostMap :=
   rfl
 
-theorem ghostMap.bijective_of_invertible : Function.Bijective (ghostMap : 𝕎 R → ℕ → R) :=
+@[deprecated (since := "2026-12-17")]
+alias ghostEquiv_coe := coe_ghostEquiv
+
+theorem ghostMap_bijective_of_invertible : Function.Bijective (ghostMap : 𝕎 R → ℕ → R) :=
   (ghostEquiv p R).bijective
+
+@[deprecated (since := "2026-12-17")]
+alias ghostMap.bijective_of_invertible := ghostMap_bijective_of_invertible
 
 end Invertible
 
@@ -340,5 +224,63 @@ noncomputable def constantCoeff : 𝕎 R →+* R where
 
 instance [Nontrivial R] : Nontrivial (𝕎 R) :=
   constantCoeff.domain_nontrivial
+
+/-- `f : α → β` induces a map from `𝕎 α` to `𝕎 β` by applying `f` componentwise.
+If `f` is a ring homomorphism, then so is `f`, see `WittVector.map f`. -/
+@[deprecated map +typeChanged (since := "2026-12-17")]
+def mapFun (f : R → S) : 𝕎 R → 𝕎 S := fun x => mk _ (f ∘ x.coeff)
+
+namespace mapFun
+
+@[deprecated map_injective +typeChanged (since := "2026-12-17")]
+theorem injective (f : R → S) (hf : Injective f) : Injective (mapFun f : 𝕎 R → 𝕎 S) :=
+  fun _ _ h => ext fun n => hf congr(coeff $h n)
+
+@[deprecated map_surjective +typeChanged (since := "2026-12-17")]
+theorem surjective (f : R → S) (hf : Surjective f) : Surjective (mapFun f : 𝕎 R → 𝕎 S) := fun x =>
+  ⟨mk _ fun n => Classical.choose <| hf <| x.coeff n,
+    by ext n; simp only [mapFun, coeff_mk, comp_apply, Classical.choose_spec (hf (x.coeff n))]⟩
+
+-- Porting note: using `(x y : 𝕎 R)` instead of `(x y : WittVector p R)` produced sorries.
+variable (f : R →+* S) (x y : WittVector p R)
+
+--  and until `pow`.
+-- We do not tag these lemmas as `@[simp]` because they will be bundled in `map` later on.
+@[deprecated map_zero +typeChanged (since := "2026-12-17")]
+theorem zero : mapFun f (0 : 𝕎 R) = 0 := map_zero (map f)
+
+@[deprecated map_one +typeChanged (since := "2026-12-17")]
+theorem one : mapFun f (1 : 𝕎 R) = 1 := map_one (map f)
+
+@[deprecated map_add +typeChanged (since := "2026-12-17")]
+theorem add : mapFun f (x + y) = mapFun f x + mapFun f y := map_add (map f) x y
+
+@[deprecated map_sub +typeChanged (since := "2026-12-17")]
+theorem sub : mapFun f (x - y) = mapFun f x - mapFun f y := map_sub (map f) x y
+
+@[deprecated map_mul +typeChanged (since := "2026-12-17")]
+theorem mul : mapFun f (x * y) = mapFun f x * mapFun f y := map_mul (map f) x y
+
+@[deprecated map_neg +typeChanged (since := "2026-12-17")]
+theorem neg : mapFun f (-x) = -mapFun f x := map_neg (map f) x
+
+@[deprecated map_nsmul +typeChanged (since := "2026-12-17")]
+theorem nsmul (n : ℕ) (x : WittVector p R) : mapFun f (n • x) = n • mapFun f x :=
+  map_nsmul (map f) n x
+
+@[deprecated map_zsmul +typeChanged (since := "2026-12-17")]
+theorem zsmul (z : ℤ) (x : WittVector p R) : mapFun f (z • x) = z • mapFun f x :=
+  map_zsmul (map f) z x
+
+@[deprecated map_pow +typeChanged (since := "2026-12-17")]
+theorem pow (n : ℕ) : mapFun f (x ^ n) = mapFun f x ^ n := map_pow (map f) x n
+
+@[deprecated map_natCast +typeChanged (since := "2026-12-17")]
+theorem natCast (n : ℕ) : mapFun f (n : 𝕎 R) = n := map_natCast (map f) n
+
+@[deprecated map_intCast +typeChanged (since := "2026-12-17")]
+theorem intCast (n : ℤ) : mapFun f (n : 𝕎 R) = n := map_intCast (map f) n
+
+end mapFun
 
 end WittVector
