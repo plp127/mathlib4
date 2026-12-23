@@ -43,16 +43,17 @@ inductive Fin2 : ℕ → Type
 
 namespace Fin2
 
-/-- Define a dependent function on `Fin2 (succ n)` by giving its value at
-zero (`H1`) and by giving a dependent function on the rest (`H2`). -/
+/-- Define a dependent function on `Fin2 (n + 1)` by giving its value at
+zero and by its value at `fs n`. -/
 @[elab_as_elim]
-protected def cases' {n} {C : Fin2 (succ n) → Sort u} (H1 : C fz) (H2 : ∀ n, C (fs n)) :
-    ∀ i : Fin2 (succ n), C i
-  | fz => H1
-  | fs n => H2 n
+protected def cases' {n} {motive : Fin2 (n + 1) → Sort u}
+    (fz : motive fz) (fs : ∀ n, motive (fs n)) :
+    ∀ i : Fin2 (succ n), motive i
+  | .fz => fz
+  | .fs n => fs n
 
 /-- Ex falso. The dependent eliminator for the empty `Fin2 0` type. -/
-def elim0 {C : Fin2 0 → Sort u} : ∀ i : Fin2 0, C i := nofun
+def elim0 {motive : Fin2 0 → Sort u} : ∀ i : Fin2 0, motive i := nofun
 
 /-- Converts a `Fin2` into a natural. -/
 def toNat : ∀ {n}, Fin2 n → ℕ
